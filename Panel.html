@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 13px; margin: 0; padding: 10px; color: #1f2937; background: #f8fafc; }
+    .bar { display: flex; gap: 6px; margin-bottom: 8px; }
+    select { flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; font-size: 13px; min-width: 0; }
+    button { padding: 6px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    button.primary { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    button.danger { color: #b91c1c; border-color: #fca5a5; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .search { width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 8px; font-size: 13px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #e2e8f0; background: #fff; border-radius: 4px; margin-bottom: 4px; }
+    .row .main { flex: 1; cursor: pointer; overflow: hidden; min-width: 0; }
+    .row .title { font-weight: bold; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .sub { color: #64748b; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    label { display: block; font-weight: bold; margin: 8px 0 2px; font-size: 12px; color: #334155; }
+    input, textarea, select.formSelect { width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; font-family: inherit; background: #fff; }
+    input[readonly] { background: #eef2f7; color: #475569; }
+    textarea { min-height: 54px; resize: vertical; }
+    .hidden { display: none; }
+    #msg { margin: 6px 0; font-size: 12px; }
+    #msg.ok { color: #166534; }
+    #msg.err { color: #b91c1c; white-space: pre-wrap; }
+    .formTitle { font-weight: bold; margin-bottom: 4px; }
+    .actions { display: flex; gap: 6px; margin-top: 12px; }
+    .empty { color: #64748b; padding: 8px 0; }
+    .confirm { border: 1px solid #fca5a5; background: #fef2f2; padding: 8px; border-radius: 4px; margin-bottom: 6px; }
+    .confirm .buttons { display: flex; gap: 6px; margin-top: 6px; }
+    .help { background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 8px; margin-bottom: 8px; font-size: 12px; color: #334155; }
+    .help summary { cursor: pointer; font-weight: bold; color: #0f172a; }
+    .help ol { margin: 6px 0 4px 18px; padding: 0; }
+    .help li { margin-bottom: 3px; }
+    .help p { margin: 4px 0 0; color: #475569; }
+    .count { color: #64748b; font-size: 12px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <details class="help">
+    <summary>How to use</summary>
+    <ol>
+      <li>Add members in <b>Organization</b> and their roles in <b>Member Roles</b>.</li>
+      <li>Add work in <b>Tasks</b>. Pick an eligible member and role.</li>
+      <li>Add proof in <b>Evidence</b> and set it to <b>Verified</b>.</li>
+      <li>Open the <b>Team KPI</b> menu and click <b>Calculate KPI for a period</b>. Read results on the Dashboard.</li>
+    </ol>
+    <p>For a follow-up note, open <b>KPI Results (auto)</b>, pick the member, then fill in the action, owner and due date.</p>
+  </details>
+  <div class="bar">
+    <select id="tableSelect"></select>
+    <button id="btnAdd" class="primary">+ Add</button>
+    <button id="btnDashboard">Dashboard</button>
+  </div>
+  <input id="search" class="search" placeholder="Search records...">
+  <div id="count" class="count"></div>
+  <div id="msg"></div>
+  <div id="list"><div class="empty">Loading...</div></div>
+
+  <div id="formWrap" class="hidden">
+    <div class="formTitle" id="formTitle"></div>
+    <div id="formFields"></div>
+    <div class="actions">
+      <button id="btnSave" class="primary">Save</button>
+      <button id="btnCancel">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    var TABLE_LABELS = {
+      Organization: 'Organization',
+      Member_Roles: 'Member Roles',
+      Tasks: 'Tasks',
+      Evidence: 'Evidence',
+      Projects: 'Projects',
+      Teams: 'Teams',
+      Team_Members: 'Team Members',
+      Role_Task_Library: 'Task Templates',
+      Milestones: 'Milestones',
+      Deliverables: 'Deliverables',
+      Progress: 'Progress',
+      Meetings: 'Meetings',
+      Attendance: 'Attendance',
+      Evaluation_Periods: 'Evaluation Periods',
+      Peer_Evaluation: 'Peer Evaluation',
+      KPI_Results: 'KPI Results (auto)',
+      Lookups: 'Positions & Roles',
+      Settings: 'Settings',
+      Audit_Log: 'Audit Log'
+    };
+
+    var state = { tables: [], table: '', data: null, editRow: null, pendingDelete: null, saving: false, search: '', memberNames: {}, periodNames: {} };
+
+    function el(id) { return document.getElementById(id); }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    var MAIN_TABLES = ['Organization', 'Member_Roles', 'Tasks', 'Evidence'];
+    var KPI_TABLES = ['KPI_Results'];
+
+    function tableLabel(name) {
+      return TABLE_LABELS[name] || String(name).replace(/_/g, ' ');
+    }
+
+    function tableOptionsHtml(tables) {
+      var groups = [
+        { label: 'Main tabs', names: MAIN_TABLES },
+        { label: 'KPI follow-up', names: KPI_TABLES }
+      ];
+      var used = {};
+      var html = '';
+      groups.forEach(function (g) {
+        var opts = [];
+        g.names.forEach(function (name) {
+          if (tables.indexOf(name) === -1) return;
+          used[name] = true;
+          opts.push('<option value="' + esc(name) + '">' + esc(tableLabel(name)) + '</option>');
+        });
+        if (opts.length) html += '<optgroup label="' + esc(g.label) + '">' + opts.join('') + '</optgroup>';
+      });
+      var rest = tables.filter(function (t) { return !used[t]; });
+      if (rest.length) {
+        html += '<optgroup label="Setup tables">' + rest.map(function (t) {
+          return '<option value="' + esc(t) + '">' + esc(tableLabel(t)) + '</option>';
+        }).join('') + '</optgroup>';
+      }
+      return html;
+    }
+
+    function setMsg(text, kind) {
+      var m = el('msg');
+      m.textContent = text || '';
+      m.className = kind || '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      el('btnAdd').onclick = function () { openForm(null); };
+      el('btnDashboard').onclick = function () { google.script.run.showDashboard(); };
+      el('btnCancel').onclick = closeForm;
+      el('btnSave').onclick = saveForm;
+      el('search').oninput = function () { state.search = this.value.trim().toLowerCase(); render(); };
+      google.script.run
+        .withSuccessHandler(init)
+        .withFailureHandler(function (e) { setMsg(e.message, 'err'); })
+        .getInitialState();
+    });
+
+    function init(initState) {
+      state.tables = initState.tables;
+      state.memberNames = initState.memberNames || {};
+      state.periodNames = initState.periodNames || {};
+      var sel = el('tableSelect');
+      sel.innerHTML = tableOptionsHtml(initState.tables);
+      sel.value = initState.table;
+      sel.onchange = function () { loadTable(sel.value, null); };
+      loadTable(initState.table, initState.row);
+    }
+
+    function loadTable(name, preselectRow) {
+      state.table = name;
+      state.editRow = null;
+      state.pendingDelete = null;
+      state.search = '';
+      el('search').value = '';
+      closeForm();
+      el('btnAdd').disabled = (name === 'KPI_Results');
+      setMsg('');
+      el('list').innerHTML = '<div class="empty">Loading...</div>';
+      google.script.run
+        .withSuccessHandler(function (data) {
+          state.data = data;
+          render();
+          if (preselectRow && preselectRow > 1) {
+            var exists = data.rows.some(function (r) { return r.rowNumber === preselectRow; });
+            if (exists) openForm(preselectRow);
+          }
+        })
+        .withFailureHandler(function (e) {
+          el('list').innerHTML = '';
+          setMsg(e.message, 'err');
+        })
+        .getTableData(name);
+    }
+
+    function headerIndex(header) {
+      if (!state.data) return -1;
+      return state.data.headers.indexOf(header);
+    }
+
+    function valueOf(row, header) {
+      var i = headerIndex(header);
+      return i === -1 ? '' : (row.values[i] || '');
+    }
+
+    function rowTitle(row) {
+      if (state.table === 'KPI_Results') {
+        var member = state.memberNames[valueOf(row, 'Member_ID')] || valueOf(row, 'Member_ID') || 'Member';
+        var period = state.periodNames[valueOf(row, 'Period_ID')] || valueOf(row, 'Period_ID');
+        return period ? member + ' · ' + period : member;
+      }
+      var prefs = [
+        'Full_Name', 'Task_Title', 'Task', 'Member', 'Period_Name', 'Meeting_Title',
+        'Milestone_Name', 'Deliverable_Name', 'Team_Name', 'Project_Name', 'Task_Name',
+        'Lookup_Name', 'Setting_Name', 'Evidence_Link', 'Criterion'
+      ];
+      for (var p = 0; p < prefs.length; p++) {
+        var v = valueOf(row, prefs[p]);
+        if (v) return v;
+      }
+      for (var i = 1; i < row.values.length; i++) {
+        var h = state.data.headers[i] || '';
+        if (/(_ID|_By)$/.test(h)) continue;
+        if (row.values[i] !== '') return row.values[i];
+      }
+      return row.values[0] || 'Row ' + row.rowNumber;
+    }
+
+    function rowSub(row) {
+      if (state.table === 'KPI_Results') {
+        var kpiParts = [];
+        var score = valueOf(row, 'Overall_Score');
+        var status = valueOf(row, 'Performance_Status');
+        var action = valueOf(row, 'Follow_Up_Action');
+        if (score !== '') kpiParts.push('Score: ' + score);
+        if (status) kpiParts.push(status);
+        if (action) kpiParts.push('Action: ' + action);
+        var kpiText = kpiParts.join(' · ');
+        return kpiText.length > 90 ? kpiText.slice(0, 90) + '…' : kpiText;
+      }
+      var prefs = [
+        'Position', 'Access', 'Role', 'Member', 'Verification_Status', 'Task_Status',
+        'Member_Status', 'Overall_Score', 'Score', 'Status', 'Deadline', 'Priority',
+        'Submission_Date', 'Verified By', 'Period_Name'
+      ];
+      var title = rowTitle(row);
+      var parts = [];
+      for (var p = 0; p < prefs.length && parts.length < 3; p++) {
+        var v = valueOf(row, prefs[p]);
+        if (!v || v === title) continue;
+        parts.push(prefs[p].replace(/_/g, ' ') + ': ' + v);
+      }
+      if (!parts.length) {
+        for (var i = 1; i < row.values.length && parts.length < 2; i++) {
+          var h = state.data.headers[i] || '';
+          if (/(_ID|_By)$/.test(h)) continue;
+          if (row.values[i] !== '' && row.values[i] !== title) parts.push(row.values[i]);
+        }
+      }
+      var text = parts.join(' · ');
+      return text.length > 90 ? text.slice(0, 90) + '…' : text;
+    }
+
+    function visibleRows() {
+      if (!state.data) return [];
+      if (!state.search) return state.data.rows;
+      return state.data.rows.filter(function (r) {
+        var hay = r.values.join(' ').toLowerCase() + ' ' + rowTitle(r).toLowerCase() + ' ' + rowSub(r).toLowerCase();
+        return hay.indexOf(state.search) !== -1;
+      });
+    }
+
+    function render() {
+      var d = state.data;
+      if (!d) return;
+      var html = '';
+
+      if (state.pendingDelete) {
+        html += '<div class="confirm">Delete <b>' + esc(state.pendingDelete.title) + '</b> from ' + esc(tableLabel(d.name)) + '?<div class="buttons">' +
+          '<button class="danger" onclick="confirmDelete()">Yes, delete</button>' +
+          '<button onclick="cancelDelete()">Cancel</button></div></div>';
+      }
+
+      var rows = visibleRows();
+      el('count').textContent = d.rows.length ? (rows.length + ' of ' + d.rows.length + ' record' + (d.rows.length === 1 ? '' : 's')) : '';
+      if (!rows.length) {
+        html += '<div class="empty">' + (state.search ? 'No records match your search.' : 'No records yet. Click + Add to create the first one.') + '</div>';
+      } else {
+        html += rows.map(function (r) {
+          return '<div class="row"><div class="main" onclick="openForm(' + r.rowNumber + ')">' +
+            '<div class="title">' + esc(rowTitle(r)) + '</div>' +
+            '<div class="sub">' + esc(rowSub(r)) + '</div></div>' +
+            '<button class="danger" onclick="askDelete(' + r.rowNumber + ')">Delete</button></div>';
+        }).join('');
+      }
+
+      el('list').innerHTML = html;
+    }
+
+    function optionHtml(value, label, current) {
+      return '<option value="' + esc(value) + '"' + (String(value) === String(current) ? ' selected' : '') + '>' + esc(label) + '</option>';
+    }
+
+    function selectHtml(header, list, current, placeholder) {
+      var html = '<select class="formSelect" data-header="' + esc(header) + '">' +
+        '<option value="">' + esc(placeholder || '— Select —') + '</option>';
+      var found = false;
+      list.forEach(function (item) {
+        var value = item.value;
+        var label = item.label;
+        if (String(value) === String(current)) found = true;
+        html += optionHtml(value, label, current);
+      });
+      if (current && !found) html += optionHtml(current, current, current);
+      html += '</select>';
+      return html;
+    }
+
+    function openForm(rowNumber) {
+      state.pendingDelete = null;
+      state.editRow = rowNumber;
+      var d = state.data;
+      var record = null;
+      if (rowNumber) {
+        d.rows.forEach(function (r) { if (r.rowNumber === rowNumber) record = r; });
+        if (!record) return;
+      }
+
+      el('formTitle').textContent = rowNumber
+        ? 'Edit ' + tableLabel(d.name) + ' — ' + rowTitle(record)
+        : 'Add ' + tableLabel(d.name);
+
+      var html = '';
+      if (rowNumber) {
+        var idHeader = d.headers[0];
+        html += '<label>' + esc(String(idHeader).replace(/_/g, ' ')) + '</label>' +
+          '<input value="' + esc(record.values[0]) + '" readonly>';
+      }
+
+      d.headers.forEach(function (header, i) {
+        if (!header || i === 0) return;
+        var field = d.fields[i] || {};
+        if (field.readonly) return; // Auto display columns update by formula.
+
+        var value = record && record.values[i] !== undefined ? record.values[i] : '';
+        var label = esc(header.replace(/_/g, ' '));
+
+        html += '<label>' + label + '</label>';
+
+        if (field.refOptions && field.refOptions.length) {
+          html += selectHtml(header, field.refOptions, value);
+          return;
+        }
+        if (field.options && field.options.length) {
+          var opts = field.options.map(function (o) { return { value: o, label: o }; });
+          html += selectHtml(header, opts, value);
+          return;
+        }
+
+        var multiline = /Description|Notes|Feedback|Remarks|Reason|Scope|Comments|Action/.test(header);
+        if (multiline) {
+          html += '<textarea data-header="' + esc(header) + '">' + esc(value) + '</textarea>';
+        } else if (/(^Date_)|(_Date$)|(Deadline$)/.test(header)) {
+          html += '<input type="date" data-header="' + esc(header) + '" value="' + esc(value) + '">';
+        } else if (/Weight|Score|Percentage/.test(header)) {
+          html += '<input type="number" step="any" data-header="' + esc(header) + '" value="' + esc(value) + '">';
+        } else {
+          html += '<input data-header="' + esc(header) + '" value="' + esc(value) + '">';
+        }
+      });
+
+      el('formFields').innerHTML = html;
+      el('btnSave').disabled = false;
+      el('btnSave').textContent = 'Save';
+      el('formWrap').className = '';
+      el('list').className = 'hidden';
+      el('search').className = 'search hidden';
+      el('btnAdd').disabled = true;
+      el('tableSelect').disabled = true;
+      el('formWrap').scrollIntoView();
+    }
+
+    function closeForm() {
+      state.editRow = null;
+      el('formWrap').className = 'hidden';
+      el('list').className = '';
+      el('search').className = 'search';
+      el('btnAdd').disabled = (state.table === 'KPI_Results');
+      el('tableSelect').disabled = false;
+    }
+
+    function saveForm() {
+      if (state.saving) return;
+      var values = {};
+      var inputs = el('formFields').querySelectorAll('[data-header]');
+      for (var i = 0; i < inputs.length; i++) {
+        values[inputs[i].getAttribute('data-header')] = inputs[i].value;
+      }
+
+      state.saving = true;
+      el('btnSave').disabled = true;
+      el('btnSave').textContent = 'Saving...';
+      var editRow = state.editRow;
+      var tableName = state.table;
+
+      var runner = google.script.run
+        .withSuccessHandler(function (data) {
+          state.saving = false;
+          state.data = data;
+          closeForm();
+          render();
+          setMsg(editRow ? 'Record updated.' : 'Record added.', 'ok');
+        })
+        .withFailureHandler(function (e) {
+          state.saving = false;
+          el('btnSave').disabled = false;
+          el('btnSave').textContent = 'Save';
+          setMsg(e.message, 'err');
+        });
+
+      if (editRow) {
+        runner.updateRecord(tableName, editRow, values);
+      } else {
+        runner.addRecord(tableName, values);
+      }
+    }
+
+    function askDelete(rowNumber) {
+      var record = null;
+      state.data.rows.forEach(function (r) { if (r.rowNumber === rowNumber) record = r; });
+      if (!record) return;
+      state.pendingDelete = { rowNumber: rowNumber, title: rowTitle(record) };
+      render();
+    }
+
+    function cancelDelete() {
+      state.pendingDelete = null;
+      render();
+    }
+
+    function confirmDelete() {
+      if (!state.pendingDelete) return;
+      var rowNumber = state.pendingDelete.rowNumber;
+      var tableName = state.table;
+      state.pendingDelete = null;
+      google.script.run
+        .withSuccessHandler(function (data) {
+          state.data = data;
+          render();
+          setMsg('Record deleted.', 'ok');
+        })
+        .withFailureHandler(function (e) {
+          render();
+          setMsg(e.message, 'err');
+        })
+        .deleteRecord(tableName, rowNumber);
+    }
+  </script>
+</body>
+</html>
