@@ -1,6 +1,6 @@
-# Team KPI — Apps Script Project (Version 1)
+# Team KPI — Google Sheets Workbook + Apps Script (Version 1)
 
-Apps Script extension for the **Team KPI** Google Sheets workbook.
+**Team KPI** is a Google Sheets workbook with an Apps Script add-on. Download the ready-made workbook, upload it to Google Sheets, and your team is ready to go.
 
 **This is Version 1.** It gives you a working KPI system for one team, with six weighted dimensions, a Dashboard, a manager panel and a KPI engine. We are now working toward **Version 2**. Version 2 aims to add more features, better charts and easier setup. This version is still useful now, and your feedback can help shape Version 2.
 
@@ -30,12 +30,31 @@ Your team can use it for one course project, a capstone project, or a whole seme
 
 | File | Purpose |
 | --- | --- |
+| `Team_KPI.xlsx` | Ready-made workbook with sample data, Dashboard, charts, formulas, dropdowns and hidden tables. Download this for the easy setup. |
 | `Code.gs` | Menu, manager panel backend, CRUD for all tables, auto IDs, audit log, task role check, workbook validation, friendly reference lists |
 | `Panel.html` | Sidebar to search, add, edit and delete records with name dropdowns |
 | `KPI.gs` | KPI calculation engine: six weighted dimensions, Insufficient Data rule, writes `KPI_Results` |
 | `Workbook.gs` | Simplifies the workbook: merges lookup tabs, removes empty Reports tab, hides technical tabs |
 
-## Install
+## Install (easy way)
+
+This is the fastest way to start. You only need a Google account.
+
+1. Download `Team_KPI.xlsx` from this repository (open the file, then click the download button).
+2. Go to Google Drive and upload the file.
+3. Right-click the file and choose **Open with > Google Sheets**. To keep it as a normal Google Sheet, click **File > Save as Google Sheets**.
+4. The workbook already works: it has sample data, the Dashboard, charts, formulas and dropdowns. Replace the sample rows with your own team.
+5. To use the **Team KPI** menu, the manager panel and automatic KPI calculation, add the script:
+   - Click **Extensions > Apps Script**.
+   - Add each script file: `Code.gs`, `KPI.gs`, `Workbook.gs`.
+   - Click **+ > HTML**, name it `Panel`, and paste `Panel.html`.
+   - Save, reload the spreadsheet, and allow the script for your account on first use.
+
+The hidden tabs and the `Dashboard_Data` helper tab are already set up in the workbook. Do not edit them by hand.
+
+## Install (manual way)
+
+Use this if you already have the live Team KPI spreadsheet, or if you want to build it by hand.
 
 1. Open the Team KPI spreadsheet.
 2. Click **Extensions > Apps Script**.
@@ -159,7 +178,7 @@ The sample shows the main rules:
 ## Work sheet layout
 
 - **Visible (5):** Dashboard, Organization, Member_Roles, Tasks, Evidence.
-- **Hidden (15):** KPI_Results, Projects, Teams, Progress, Settings, Team_Members, Role_Task_Library, Lookups, Milestones, Deliverables, Meetings, Attendance, Evaluation_Periods, Peer_Evaluation, Audit_Log, plus the hidden helper tab Dashboard_Data.
+- **Hidden (16):** KPI_Results, Projects, Teams, Progress, Settings, Team_Members, Role_Task_Library, Lookups, Milestones, Deliverables, Meetings, Attendance, Evaluation_Periods, Peer_Evaluation, Audit_Log and the helper tab Dashboard_Data.
 - **Removed:** Reports (empty, generated on demand) and the three lookup tabs merged into Lookups.
 
 Hidden tabs stay fully usable through the Manager Panel. Use **Show all hidden tabs** to reveal them, or right-click a tab and pick **Unhide sheet**.
@@ -177,4 +196,4 @@ Have an idea or found a bug? Send feedback so it can be added to the Version 2 l
 
 ## Note
 
-The layout, validation and chart changes are already applied to the live **Team KPI** sheet. The files pass a Node syntax check. The KPI engine logic was tested locally with sample records. The menu items were not yet executed inside the Google Sheets script editor.
+The layout, validation and chart changes are already applied to the live **Team KPI** sheet. The files pass a Node syntax check. The KPI engine logic was tested locally with sample records. `Team_KPI.xlsx` was uploaded to Google Sheets and checked: all 21 tabs, the Dashboard values, the follow-up list and all 5 charts load correctly. The menu items were not yet executed inside the Google Sheets script editor.
