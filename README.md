@@ -4,6 +4,15 @@ Apps Script extension for the **Team KPI** Google Sheets workbook.
 
 **This is Version 1.** It gives you a working KPI system for one team, with six weighted dimensions, a Dashboard, a manager panel and a KPI engine. We are now working toward **Version 2**. Version 2 aims to add more features, better charts and easier setup. This version is still useful now, and your feedback can help shape Version 2.
 
+## Why I built this
+
+I am an aspiring data analyst. I built Team KPI because I saw two problems in my own group works:
+
+- Some groupmates submit their work with low effort. This is hard to see until it is too late.
+- At the end of the semester, team evaluation becomes a guessing game. Members guess how many points to give their groupmates, instead of using facts.
+
+Team KPI is the solution I came up with. It records tasks, deadlines and evidence. It turns them into clear scores. The team sees the real effort during the term, and the final evaluation has a fair basis.
+
 ## Use it for your college team
 
 Team KPI is made for student teams and college group projects. Use it to manage your team and to see how productive your team really is.
