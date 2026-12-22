@@ -1,6 +1,21 @@
-# Team KPI — Apps Script Project
+# Team KPI — Apps Script Project (Version 1)
 
 Apps Script extension for the **Team KPI** Google Sheets workbook.
+
+**This is Version 1.** It gives you a working KPI system for one team, with six weighted dimensions, a Dashboard, a manager panel and a KPI engine. We are now working toward **Version 2**. Version 2 aims to add more features, better charts and easier setup. This version is still useful now, and your feedback can help shape Version 2.
+
+## Use it for your college team
+
+Team KPI is made for student teams and college group projects. Use it to manage your team and to see how productive your team really is.
+
+- **Track every task.** See who owns each task, when it is due, and its status.
+- **Check evidence.** Keep a link for each task deliverable and record if it was verified.
+- **Score performance fairly.** Score task completion, timeliness, quality, attendance, collaboration and communication.
+- **See the whole picture.** The Dashboard shows team averages, the top performer, weak areas and the members who need follow-up.
+- **Fix problems early.** Weekly or monthly periods show trends, so you can act before the deadline.
+- **Share results with confidence.** Weights are clear, and missing data is never treated as zero.
+
+Your team can use it for one course project, a capstone project, or a whole semester of group work.
 
 ## Files
 
@@ -139,6 +154,17 @@ The sample shows the main rules:
 - **Removed:** Reports (empty, generated on demand) and the three lookup tabs merged into Lookups.
 
 Hidden tabs stay fully usable through the Manager Panel. Use **Show all hidden tabs** to reveal them, or right-click a tab and pick **Unhide sheet**.
+
+## Version 2 (planned)
+
+This project is at Version 1. Work on Version 2 is planned. Ideas for Version 2 include:
+
+- More charts and clearer score explanations.
+- Easier setup and onboarding for new teams.
+- More reports that you can print and share.
+- More checks and better error messages.
+
+Have an idea or found a bug? Send feedback so it can be added to the Version 2 list.
 
 ## Note
 
