@@ -26,11 +26,24 @@ Team KPI is made for student teams and college group projects. Use it to manage 
 
 Your team can use it for one course project, a capstone project, or a whole semester of group work.
 
+## How it works (flowchart)
+
+![Team KPI flowchart](Team_KPI_Flowchart.png)
+
+Team KPI has five stages:
+
+1. **Set up once.** Download `Team_KPI.xlsx`, upload it to Google Drive, open it with Google Sheets, and add the Apps Script files for the menu and panel.
+2. **Enter team data.** Add members, roles, periods, tasks and evidence. Add meetings, attendance and peer scores from the Manager Panel.
+3. **Calculate KPI.** Pick a period and run the KPI engine. It scores the six weighted dimensions, leaves missing data blank, and writes one row per member to `KPI_Results`.
+4. **Read the Dashboard.** Choose a period and read the cards, the follow-up list, the missing data list and the charts.
+5. **Act and repeat.** Fix weak areas, set follow-up actions, then calculate the next period. Repeat this loop each week or month.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `Team_KPI.xlsx` | Ready-made workbook with sample data, Dashboard, charts, formulas, dropdowns and hidden tables. Download this for the easy setup. |
+| `Team_KPI_Flowchart.png` | One-page flowchart that shows how Team KPI works, from setup to follow-up. |
 | `Code.gs` | Menu, manager panel backend, CRUD for all tables, auto IDs, audit log, task role check, workbook validation, friendly reference lists |
 | `Panel.html` | Sidebar to search, add, edit and delete records with name dropdowns |
 | `KPI.gs` | KPI calculation engine: six weighted dimensions, Insufficient Data rule, writes `KPI_Results` |
