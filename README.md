@@ -38,12 +38,24 @@ Team KPI has five stages:
 4. **Read the Dashboard.** Choose a period and read the cards, the follow-up list, the missing data list and the charts.
 5. **Act and repeat.** Fix weak areas, set follow-up actions, then calculate the next period. Repeat this loop each week or month.
 
+## Use case diagram
+
+![Team KPI use case diagram](Team_KPI_UseCase.png)
+
+Team KPI has two users: **Project Manager** and **Member**.
+
+- **Project Manager** sets up members, roles, departments, periods, tasks and evidence. The Project Manager also records meetings, attendance and peer scores, calculates KPI, reads the Dashboard, sets follow-up actions and validates the workbook.
+- **Member** updates task status, adds evidence links, gives peer scores, and sees own score and follow-up.
+- **Both users** can read the Dashboard.
+- **Calculate KPI for a period** always includes the data rules: missing data stays blank and is never counted as zero.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `Team_KPI.xlsx` | Ready-made workbook with sample data, Dashboard, charts, formulas, dropdowns and hidden tables. Download this for the easy setup. |
 | `Team_KPI_Flowchart.png` | One-page flowchart that shows how Team KPI works, from setup to follow-up. |
+| `Team_KPI_UseCase.png` | Use case diagram that shows what the Project Manager and the Member can do in Team KPI. |
 | `Code.gs` | Menu, manager panel backend, CRUD for all tables, auto IDs, audit log, task role check, workbook validation, friendly reference lists |
 | `Panel.html` | Sidebar to search, add, edit and delete records with name dropdowns |
 | `KPI.gs` | KPI calculation engine: six weighted dimensions, Insufficient Data rule, writes `KPI_Results` |
